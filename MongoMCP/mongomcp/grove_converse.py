@@ -31,7 +31,7 @@ Anthropic → Bedrock response translation:
 
 import logging
 from typing import Any, Dict, List, Optional
-
+import pprint
 import requests
 
 logger = logging.getLogger(__name__)
@@ -233,7 +233,7 @@ class GroveConverseClient:
         return {
             "Content-Type": "application/json",
             "anthropic-version": _ANTHROPIC_VERSION,
-            "api-key": self.api_key,
+            "x-api-key": self.api_key,
         }
 
     def converse(
@@ -278,7 +278,6 @@ class GroveConverseClient:
 
         url = f"{self.base_url}/anthropic/v1/messages"
         logger.debug("Grove POST %s model=%s", url, modelId)
-
         response = self._session.post(
             url,
             json=body,
