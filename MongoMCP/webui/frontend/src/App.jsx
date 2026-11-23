@@ -282,6 +282,12 @@ function ChatApp({ username, onLogout }) {
     const sessionToSend = sessionOverride !== undefined ? sessionOverride : sessionId
     lastQuestionRef.current = inputToSend
     setLogBase(historyOverride === null ? 0 : turnsCountRef.current)
+    // Pin the previous turn's map results so they survive the reset below.
+    if (historyOverride !== null && mapData !== null && turnsCountRef.current > 0) {
+      const prevIdx = turnsCountRef.current - 1
+      allMapDataRef.current[prevIdx] = mapData
+      setTurns(prev => prev.map((t, i) => (i === prevIdx ? { ...t, mapData } : t)))
+    }
     if (overrideInput === undefined) setQuestion('')
     setLoading(true)
     setError(null)

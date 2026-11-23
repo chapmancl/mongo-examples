@@ -233,7 +233,7 @@ class GroveConverseClient:
         return {
             "Content-Type": "application/json",
             "anthropic-version": _ANTHROPIC_VERSION,
-            "x-api-key": self.api_key,
+            "api-key": self.api_key,
         }
 
     def converse(
