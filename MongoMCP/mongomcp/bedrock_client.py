@@ -557,8 +557,13 @@ class BedrockClient:
                     # JSON extraction is handled downstream via [JSON_DATA_START]
                     # tags only — no brace-counting.
                     if len(messages) > 0 and messages[-1]["role"] == "assistant":
-                        msg = messages[-1]["content"][0]["text"]
-                        return_obj["response"] = msg
+                        texts = [
+                            b["text"] for b in (messages[-1].get("content") or [])
+                            if isinstance(b, dict) and b.get("text")
+                        ]
+                        if not texts:
+                            logger.warning("Final assistant message had no text content (stopReason=%s)", response.get("stopReason"))
+                        return_obj["response"] = "\n".join(texts)
                     return return_obj
 
                 # If we get here, there was no content to process
