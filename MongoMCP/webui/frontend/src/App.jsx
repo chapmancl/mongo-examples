@@ -147,6 +147,7 @@ function ChatApp({ username, onLogout }) {
   const allReasoningRef = useRef({})  // { [turnIndex]: [{status, message}] }
   const frozenReasoningRef = useRef([])  // steps for the current in-flight turn
   const allMapDataRef = useRef({})       // { [turnIndex]: mapData }
+  const inFlightIdxRef = useRef(0)       // turn index of the request being streamed
 
   useEffect(() => {
     if (chatBodyRef.current) {
@@ -174,10 +175,6 @@ function ChatApp({ username, onLogout }) {
         // Save reasoning for current in-flight turn
         if (frozenReasoningRef.current.length > 0) {
           allReasoningRef.current[lastIdx] = [...frozenReasoningRef.current]
-        }
-        // Save map data for current turn if present
-        if (mapData !== null) {
-          allMapDataRef.current[lastIdx] = mapData
         }
       }
       // Re-attach all stored reasoning and map data to their respective turns.
@@ -233,7 +230,12 @@ function ChatApp({ username, onLogout }) {
     const content = parseMaybeJson(obj.content)
     if (content && typeof content === 'object') {
       const jd = content.jsondata ?? content.jsonData
-      if (jd && typeof jd === 'object') setMapData(jd)
+      if (jd && typeof jd === 'object') {
+        setMapData(jd)
+        const idx = inFlightIdxRef.current
+        allMapDataRef.current[idx] = jd
+        setTurns(prev => prev.map((t, i) => (i === idx ? { ...t, mapData: jd } : t)))
+      }
     }
 
     if (obj.clear_history) {
@@ -282,12 +284,7 @@ function ChatApp({ username, onLogout }) {
     const sessionToSend = sessionOverride !== undefined ? sessionOverride : sessionId
     lastQuestionRef.current = inputToSend
     setLogBase(historyOverride === null ? 0 : turnsCountRef.current)
-    // Pin the previous turn's map results so they survive the reset below.
-    if (historyOverride !== null && mapData !== null && turnsCountRef.current > 0) {
-      const prevIdx = turnsCountRef.current - 1
-      allMapDataRef.current[prevIdx] = mapData
-      setTurns(prev => prev.map((t, i) => (i === prevIdx ? { ...t, mapData } : t)))
-    }
+    inFlightIdxRef.current = historyOverride === null ? 0 : turnsCountRef.current
     if (overrideInput === undefined) setQuestion('')
     setLoading(true)
     setError(null)
