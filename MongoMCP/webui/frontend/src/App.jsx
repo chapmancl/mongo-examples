@@ -141,6 +141,9 @@ function ChatApp({ username, onLogout }) {
   const chatBodyRef = useRef(null)
   const logBodyRef = useRef(null)
   turnsCountRef.current = turns.length
+  const turnsRef = useRef([])
+  turnsRef.current = turns
+  const baseTurnsRef = useRef([])  // completed turns preceding the in-flight request
 
   // allReasoningRef stores reasoning steps for ALL turns, keyed by turn index.
   // This persists across history re-parses so previous turns keep their steps.
@@ -170,19 +173,19 @@ function ChatApp({ username, onLogout }) {
   useEffect(() => {
     if (history) {
       const parsed = parseHistoryToTurns(history)
-      const lastIdx = parsed.length - 1
-      if (parsed.length > 0) {
-        // Save reasoning for current in-flight turn
-        if (frozenReasoningRef.current.length > 0) {
-          allReasoningRef.current[lastIdx] = [...frozenReasoningRef.current]
-        }
+      if (parsed.length === 0) return
+      // Server history may be trimmed, so keep earlier turns client-side and
+      // only take the in-flight (last) turn from the parsed history.
+      const base = baseTurnsRef.current
+      const current = parsed[parsed.length - 1]
+      if (current.userText.trim() !== lastQuestionRef.current.trim()) return
+      const lastIdx = base.length
+      if (frozenReasoningRef.current.length > 0) {
+        allReasoningRef.current[lastIdx] = [...frozenReasoningRef.current]
       }
-      // Re-attach all stored reasoning and map data to their respective turns.
-      parsed.forEach((turn, idx) => {
-        if (allReasoningRef.current[idx]) turn.reasoningSteps = allReasoningRef.current[idx]
-        if (allMapDataRef.current[idx]) turn.mapData = allMapDataRef.current[idx]
-      })
-      setTurns(parsed)
+      if (allReasoningRef.current[lastIdx]) current.reasoningSteps = allReasoningRef.current[lastIdx]
+      if (allMapDataRef.current[lastIdx]) current.mapData = allMapDataRef.current[lastIdx]
+      setTurns([...base, current])
     }
   }, [history])
 
@@ -283,6 +286,7 @@ function ChatApp({ username, onLogout }) {
     const historyToSend = historyOverride !== undefined ? historyOverride : history
     const sessionToSend = sessionOverride !== undefined ? sessionOverride : sessionId
     lastQuestionRef.current = inputToSend
+    baseTurnsRef.current = historyOverride === null ? [] : turnsRef.current
     setLogBase(historyOverride === null ? 0 : turnsCountRef.current)
     inFlightIdxRef.current = historyOverride === null ? 0 : turnsCountRef.current
     if (overrideInput === undefined) setQuestion('')
